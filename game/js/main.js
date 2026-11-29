@@ -275,30 +275,39 @@ function stepSim(game, n) {
 function runDemoScene(game, name) {
   document.getElementById('title-screen').classList.add('hidden');
   document.getElementById('menu-screen').classList.add('hidden');
+  // Optional URL overrides for framing the frozen moment (?zoom=&cx=&cy=&steps=).
+  // Defaults below are the tuned framing for each shot.
+  const q = new URLSearchParams(window.location.search);
+  const num = (key, fb) => {
+    const v = q.get(key);
+    if (v === null) return fb; // Number(null) is 0 — an absent param must fall back
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fb;
+  };
   if (name === 'bridge') {
-    game.camera = { zoom: 1.6, cx: 870, cy: 590 };
+    game.camera = { zoom: num('zoom', 3.0), cx: num('cx', 870), cy: num('cy', 575) };
     game.pickChallenge('bridge');
     buildBridgeScene(game);
     game.challenges.startTest();
-    stepSim(game, 62); // ~1s: weight resting on the sagging deck, beams red
+    stepSim(game, num('steps', 58)); // peak strain: weight on the sagging deck, beams orange/red
   } else if (name === 'tower') {
-    game.camera = { zoom: 1.5, cx: 620, cy: 430 };
+    game.camera = { zoom: num('zoom', 2.5), cx: num('cx', 680), cy: num('cy', 500) };
     game.pickChallenge('tower');
     buildTowerScene(game);
     game.challenges.startTest();
-    stepSim(game, 90); // ~1.5s: mid-quake, tower leaning hard
+    stepSim(game, num('steps', 150)); // mid-quake, tower leaning hard, one beam red
   } else if (name === 'rover') {
-    game.camera = { zoom: 1.2, cx: 720, cy: 500 };
+    game.camera = { zoom: num('zoom', 2.2), cx: num('cx', 950), cy: num('cy', 560) };
     game.pickChallenge('rover');
     buildRoverScene(game);
     game.challenges.startTest();
-    stepSim(game, 150); // ~2.5s: rover rolling mid-way to the flag
+    stepSim(game, num('steps', 300)); // rover rolling toward the flag, flag in frame
   } else {
-    game.camera = { zoom: 1.15, cx: 640, cy: 430 };
+    game.camera = { zoom: num('zoom', 1.12), cx: num('cx', 645), cy: num('cy', 410) };
     game.pickChallenge('free');
     buildFreeplayScene(game);
     game.setRunning(true);
-    stepSim(game, 150); // ~2.5s: parts in motion
+    stepSim(game, num('steps', 45)); // balls still in the air, wheel mid-roll, whole build in frame
   }
   // freeze the moment: rAF keeps drawing but no longer advances the sim,
   // so the screenshot shows exactly the scripted step count
