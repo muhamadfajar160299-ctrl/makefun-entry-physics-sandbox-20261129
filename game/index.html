@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tumbleworks — Build, Break, Rebuild</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="toolbar">
+    <div class="tb-title">TOOLS</div>
+    <div class="tb-hint">Click a tool, then build on the canvas.</div>
+    <button class="tool" data-tool="beam" data-key="1"><span class="ic">▬</span>Beam</button>
+    <button class="tool" data-tool="block" data-key="2"><span class="ic">▣</span>Block</button>
+    <button class="tool" data-tool="wheel" data-key="3"><span class="ic">◉</span>Wheel</button>
+    <button class="tool" data-tool="rope" data-key="4"><span class="ic">∿</span>Rope</button>
+    <button class="tool" data-tool="spring" data-key="5"><span class="ic">∿∿</span>Spring</button>
+    <button class="tool" data-tool="motor" data-key="6"><span class="ic">⚙</span>Motor</button>
+    <button class="tool" data-tool="ball" data-key="7"><span class="ic">●</span>Ball</button>
+    <button class="tool" data-tool="move" data-key="8"><span class="ic">✥</span>Move</button>
+    <button class="tool" data-tool="eraser" data-key="9"><span class="ic">⌫</span>Eraser</button>
+    <button id="clear-btn" class="tool danger">Clear all</button>
+    <div class="legend">
+      <div class="lg-title">BEAM STRESS</div>
+      <div class="lg-row"><span class="sw" style="background:#7a9e4b"></span>calm</div>
+      <div class="lg-row"><span class="sw" style="background:#e0a53a"></span>strained</div>
+      <div class="lg-row"><span class="sw" style="background:#c93a2a"></span>about to break</div>
+    </div>
+    <div class="tb-foot">Drag a beam between two points. Endpoints snap to nearby joints. Right-click deletes a part.</div>
+  </aside>
+
+  <main id="stage">
+    <div id="hud">
+      <span id="hud-challenge">Free Play</span>
+      <span id="hud-progress"></span>
+      <span class="hud-spacer"></span>
+      <span id="hud-parts">Parts: 0</span>
+      <span id="hud-force"></span>
+      <button id="btn-play" class="hud-btn">⏸ Pause</button>
+      <button id="btn-speed" class="hud-btn">Speed 1×</button>
+      <button id="btn-wind" class="hud-btn">Wind: off</button>
+      <button id="btn-quake" class="hud-btn">Quake</button>
+      <button id="btn-test" class="hud-btn primary">Test</button>
+      <button id="btn-reset" class="hud-btn">Reset</button>
+      <button id="btn-menu" class="hud-btn">Menu</button>
+    </div>
+    <div id="canvas-wrap">
+      <canvas id="game" width="1280" height="720"></canvas>
+      <div id="banner" class="hidden"></div>
+      <div id="title-screen">
+        <div class="ts-card">
+          <h1>TUMBLEWORKS</h1>
+          <p class="ts-sub">Build, Break, Rebuild</p>
+          <p class="ts-desc">A physics sandbox. Beams, blocks, wheels, ropes and springs — build a bridge, a tower, a rover, and watch it hold… or fall apart.</p>
+          <button id="btn-start">Click to start</button>
+          <p class="ts-keys">Keys: 1–9 tools · Space play/pause · W wind · Q quake · R reset</p>
+        </div>
+      </div>
+      <div id="menu-screen" class="hidden">
+        <div class="menu-card">
+          <h2>Pick a challenge</h2>
+          <div class="menu-grid">
+            <button class="challenge-card" data-mode="bridge">
+              <span class="cc-emoji">🌉</span><span class="cc-name">Bridge</span>
+              <span class="cc-desc">Span the gap and hold the falling weight for 5 seconds.</span>
+            </button>
+            <button class="challenge-card" data-mode="tower">
+              <span class="cc-emoji">🗼</span><span class="cc-name">Tower</span>
+              <span class="cc-desc">Build tall, survive the quake, still stand 10 seconds later.</span>
+            </button>
+            <button class="challenge-card" data-mode="rover">
+              <span class="cc-emoji">🚗</span><span class="cc-name">Rover</span>
+              <span class="cc-desc">Build a wheeled vehicle and roll it to the flag.</span>
+            </button>
+            <button class="challenge-card" data-mode="free">
+              <span class="cc-emoji">🧱</span><span class="cc-name">Free Play</span>
+              <span class="cc-desc">No goal. Just build, break and rebuild.</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="selftest-result" class="hidden"></div>
+  </main>
+</div>
+<script src="js/sound.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/parts.js"></script>
+<script src="js/render.js"></script>
+<script src="js/challenges.js"></script>
+<script src="js/input.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
