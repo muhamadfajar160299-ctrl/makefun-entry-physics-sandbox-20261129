@@ -14,6 +14,8 @@ class Game {
     this.running = false;
     this.speed = 1;
     this.puffs = [];
+    this.debris = [];   // wood chips flung off by snapped beams
+    this.breaks = 0;    // beams broken this attempt
     this.maxForce = 0;
     this.lastTime = 0;
     this.acc = 0;
@@ -45,6 +47,8 @@ class Game {
   pickChallenge(mode) {
     document.getElementById('menu-screen').classList.add('hidden');
     this.world.clearParts();
+    this.debris = [];
+    this.breaks = 0;
     this.challenges.setMode(mode);
     this.setRunning(false);
     this.refreshHud();
@@ -86,6 +90,8 @@ class Game {
     this.challenges.setMode(this.challenges.mode);
     this.setRunning(false);
     this.puffs = [];
+    this.debris = [];
+    this.breaks = 0;
     this.refreshHud();
   }
 
@@ -94,6 +100,8 @@ class Game {
     this.challenges.setMode(this.challenges.mode);
     this.setRunning(false);
     this.puffs = [];
+    this.debris = [];
+    this.breaks = 0;
     this.refreshHud();
   }
 
@@ -133,6 +141,21 @@ class Game {
       y: (c.a.y + c.b.y) / 2,
       age: 0, life: 40,
     });
+    // the break is the payoff: fling wood chips off the snap point
+    this.breaks++;
+    const mx = (c.a.x + c.b.x) / 2;
+    const my = (c.a.y + c.b.y) / 2;
+    for (let i = 0; i < 6; i++) {
+      this.debris.push({
+        x: mx, y: my,
+        vx: (Math.random() - 0.5) * 4.5,
+        vy: -Math.random() * 3 - 1,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.3,
+        age: 0, life: 55 + Math.random() * 20,
+        size: 4 + Math.random() * 5,
+      });
+    }
     this.sound.breakSound();
   }
 
@@ -165,12 +188,55 @@ class Game {
     // age puffs
     for (const pf of this.puffs) pf.age++;
     this.puffs = this.puffs.filter((pf) => pf.age < pf.life);
+    // debris tumbles, falls and fades
+    for (const d of this.debris) {
+      d.age++;
+      d.vy += 0.25;
+      d.x += d.vx;
+      d.y += d.vy;
+      d.rot += d.vr;
+      if (d.y > this.world.groundY - 2) {
+        d.y = this.world.groundY - 2;
+        d.vy *= -0.3;
+        d.vx *= 0.7;
+      }
+    }
+    this.debris = this.debris.filter((d) => d.age < d.life);
+    // challenge progress for the on-canvas bar (testing phase only)
+    const ch = this.challenges;
+    let progress = null;
+    if (ch.phase === 'testing') {
+      if (ch.mode === 'bridge') {
+        progress = {
+          label: ch.holdTime > 0
+            ? 'HOLDING ' + ch.holdTime.toFixed(1) + 's / 5s'
+            : 'WEIGHT FALLING…',
+          frac: Math.min(1, ch.holdTime / 5),
+        };
+      } else if (ch.mode === 'tower') {
+        progress = ch.world.quakeT > 0
+          ? { label: 'QUAKE! HOLD ON', frac: Math.min(1, ch.testTime / 3) }
+          : {
+              label: 'STANDING ' + ch.observeTime.toFixed(1) + 's / 10s',
+              frac: Math.min(1, ch.observeTime / 10),
+            };
+      } else if (ch.mode === 'rover') {
+        progress = {
+          label: 'ROLLING ' + Math.round(ch.maxPartX()) + ' / ' + ch.world.flagX + ' TO FLAG',
+          frac: Math.min(1, ch.maxPartX() / ch.world.flagX),
+        };
+      }
+    }
     // draw
     drawWorld(this.ctx, this.world, {
       weight: this.challenges.weight,
       puffs: this.puffs,
       preview: this.input.preview,
       camera: this.camera || null,
+      progress: progress,
+      debris: this.debris,
+      stress: this.maxForce,
+      breaks: this.breaks,
     });
     this.refreshHud(); // always: the part count must track builds too
   }
@@ -241,6 +307,12 @@ function buildFreeplayScene(game) {
   // a ball swinging from the crate's bottom-right corner on a rope
   makeRope(w, 250, 480, 320, 570);
   makeBall(w, 320, 590);
+  // a tall tower in the middle to fill the frame vertically
+  let ty = 600;
+  for (let i = 0; i < 3; i++) { makeBlock(w, 640, ty); ty -= 58; }
+  makeBeam(w, 610, 620, 670, 426);
+  makeBeam(w, 670, 620, 610, 426);
+  makeBall(w, 640, 390);
   // a motorized wheel rolling across
   const wheel = makeWheel(w, 520, 580);
   if (wheel) wheel.motor = true;
@@ -285,29 +357,29 @@ function runDemoScene(game, name) {
     return Number.isFinite(n) ? n : fb;
   };
   if (name === 'bridge') {
-    game.camera = { zoom: num('zoom', 3.0), cx: num('cx', 870), cy: num('cy', 575) };
+    game.camera = { zoom: num('zoom', 3.6), cx: num('cx', 870), cy: num('cy', 590) };
     game.pickChallenge('bridge');
     buildBridgeScene(game);
     game.challenges.startTest();
     stepSim(game, num('steps', 58)); // peak strain: weight on the sagging deck, beams orange/red
   } else if (name === 'tower') {
-    game.camera = { zoom: num('zoom', 2.5), cx: num('cx', 680), cy: num('cy', 500) };
+    game.camera = { zoom: num('zoom', 2.9), cx: num('cx', 640), cy: num('cy', 500) };
     game.pickChallenge('tower');
     buildTowerScene(game);
     game.challenges.startTest();
     stepSim(game, num('steps', 150)); // mid-quake, tower leaning hard, one beam red
   } else if (name === 'rover') {
-    game.camera = { zoom: num('zoom', 2.2), cx: num('cx', 950), cy: num('cy', 560) };
+    game.camera = { zoom: num('zoom', 2.9), cx: num('cx', 980), cy: num('cy', 585) };
     game.pickChallenge('rover');
     buildRoverScene(game);
     game.challenges.startTest();
     stepSim(game, num('steps', 300)); // rover rolling toward the flag, flag in frame
   } else {
-    game.camera = { zoom: num('zoom', 1.12), cx: num('cx', 645), cy: num('cy', 410) };
+    game.camera = { zoom: num('zoom', 1.24), cx: num('cx', 660), cy: num('cy', 473) };
     game.pickChallenge('free');
     buildFreeplayScene(game);
     game.setRunning(true);
-    stepSim(game, num('steps', 45)); // balls still in the air, wheel mid-roll, whole build in frame
+    stepSim(game, num('steps', 15)); // early moment: A-frame crate still upright, balls mid-air, whole build in frame
   }
   // freeze the moment: rAF keeps drawing but no longer advances the sim,
   // so the screenshot shows exactly the scripted step count
