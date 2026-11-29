@@ -81,6 +81,9 @@ function drawWorld(ctx, world, view) {
   // --- break puffs ---
   drawPuffs(ctx, view.puffs || []);
 
+  // --- wood-chip debris from snapped beams ---
+  drawDebris(ctx, view.debris || []);
+
   // --- drag preview ---
   if (view.preview) drawPreview(ctx, view.preview);
 
@@ -92,6 +95,10 @@ function drawWorld(ctx, world, view) {
     ctx.fillText('⚠ QUAKE! ⚠', W / 2, 60);
   }
   ctx.restore();
+
+  // --- screen-space overlays: challenge progress bar, stress + breaks ---
+  if (view.progress) drawProgressBar(ctx, view.progress);
+  drawStatusChip(ctx, view);
 }
 
 function drawGround(ctx, world) {
@@ -172,7 +179,7 @@ function drawPart(ctx, part) {
 
 function drawBeam(ctx, part) {
   const c = part.constraints[0];
-  if (!c) return;
+  if (!c || c.broken) return; // a snapped beam is gone: only its debris + puff mark the spot
   const stress = c.stress || 0;
   ctx.strokeStyle = stressColor(stress);
   ctx.lineWidth = 9;
@@ -188,6 +195,28 @@ function drawBeam(ctx, part) {
   ctx.moveTo(c.a.x, c.a.y);
   ctx.lineTo(c.b.x, c.b.y);
   ctx.stroke();
+  // crack marks on a beam that is close to breaking: the warning is
+  // readable in the frame, not just in the colour
+  if (stress > 0.6) {
+    const dx = c.b.x - c.a.x;
+    const dy = c.b.y - c.a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    ctx.strokeStyle = 'rgba(40, 20, 5, 0.85)';
+    ctx.lineWidth = 2;
+    const cracks = stress > 0.85 ? [0.3, 0.5, 0.7] : [0.5];
+    for (const t of cracks) {
+      const cxp = c.a.x + dx * t;
+      const cyp = c.a.y + dy * t;
+      ctx.beginPath();
+      ctx.moveTo(cxp - nx * 5, cyp - ny * 5);
+      ctx.lineTo(cxp + nx * 2, cyp + ny * 2);
+      ctx.lineTo(cxp - nx * 2, cyp - ny * 2);
+      ctx.lineTo(cxp + nx * 5, cyp + ny * 5);
+      ctx.stroke();
+    }
+  }
   drawJoint(ctx, c.a);
   drawJoint(ctx, c.b);
 }
@@ -334,6 +363,63 @@ function drawPuffs(ctx, puffs) {
     ctx.arc(pf.x, pf.y, 4 + pf.age * 0.5, 0, Math.PI * 2);
     ctx.fill();
   }
+}
+
+function drawDebris(ctx, debris) {
+  for (const d of debris) {
+    const a = Math.max(0, 1 - d.age / d.life);
+    ctx.save();
+    ctx.translate(d.x, d.y);
+    ctx.rotate(d.rot);
+    ctx.fillStyle = 'rgba(138, 90, 43,' + a.toFixed(2) + ')';
+    ctx.fillRect(-d.size / 2, -d.size / 4, d.size, d.size / 2);
+    ctx.restore();
+  }
+}
+
+/* Challenge progress bar, top-centre of the canvas (screen space, so it
+   reads in screenshots too): a labelled bar that fills as the goal
+   advances — holding the weight, standing after the quake, rolling
+   toward the flag. */
+function drawProgressBar(ctx, prog) {
+  const W = 1280;
+  const bw = 320;
+  const bx = W / 2 - bw / 2;
+  const by = 16;
+  ctx.font = 'bold 14px Trebuchet MS, Verdana, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#3a2c18';
+  ctx.fillText(prog.label, W / 2, by + 11);
+  ctx.fillStyle = 'rgba(58, 44, 24, 0.55)';
+  ctx.fillRect(bx - 2, by + 16, bw + 4, 16);
+  ctx.fillStyle = '#efe6cd';
+  ctx.fillRect(bx, by + 18, bw, 12);
+  const frac = Math.max(0, Math.min(1, prog.frac));
+  ctx.fillStyle = frac > 0.8 ? '#c93a2a' : (frac > 0.45 ? '#e0a53a' : '#7a9e4b');
+  if (frac > 0) ctx.fillRect(bx, by + 18, bw * frac, 12);
+}
+
+/* Top-left status chip: a peak-stress meter plus the break count, so the
+   destruction the player caused is visible in the frame. */
+function drawStatusChip(ctx, view) {
+  const stress = view.stress || 0;
+  const breaks = view.breaks || 0;
+  const x = 14;
+  const y = 16;
+  ctx.font = 'bold 13px Trebuchet MS, Verdana, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#3a2c18';
+  ctx.fillText('PEAK STRESS', x, y);
+  ctx.fillStyle = 'rgba(58, 44, 24, 0.55)';
+  ctx.fillRect(x - 2, y + 5, 114, 12);
+  ctx.fillStyle = '#efe6cd';
+  ctx.fillRect(x, y + 7, 110, 8);
+  if (stress > 0) {
+    ctx.fillStyle = stressColor(stress);
+    ctx.fillRect(x, y + 7, 110 * Math.min(1, stress), 8);
+  }
+  ctx.fillStyle = '#3a2c18';
+  ctx.fillText('BREAKS: ' + breaks, x, y + 34);
 }
 
 function drawPreview(ctx, pv) {
